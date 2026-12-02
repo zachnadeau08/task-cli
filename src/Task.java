@@ -2,8 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.stream.Collectors;
+
 
 public class Task {
     public static void main(String[] args) {
@@ -12,8 +11,9 @@ public class Task {
             file.createNewFile();
         } catch (IOException e) {
             System.out.println("Error creating file");
+            return;
         }
-
+        ArrayList<TaskItem> tasks = fileInit(file);
 
         // No args
         if (args.length == 0) {
@@ -31,8 +31,32 @@ public class Task {
 
                 break;
             case "delete":
+                if(args.length < 2) {
+                    System.out.println("Missing task id");
+                    return;
+                }
+                int id = Integer.parseInt(args[1]);
+                int index = 0;
+                boolean idOk = false;
+                for (int i = 0; i < tasks.size(); i++) {
+                    if (tasks.get(i).getId() == id) {
+                        index = i;
+                        break;
+                    }
+                }
+                if(!idOk) {
+                    System.out.println("Invalid task id");
+                    tasks.remove(index);
+                    return;
+                }
+
+
                 break;
             case "list":
+                System.out.println("==== TASK LIST ====");
+                for(TaskItem task : tasks) {
+                    System.out.println(task.id + " " + task.name + " " + task.status);
+                }
                 break;
             case "update":
                 break;
@@ -43,9 +67,11 @@ public class Task {
             default:
                 System.out.println("Unknown command");
         }
+
+        saveTask(tasks, file);
     }
 
-    public static ArrayList fileContent(File file) {
+    public static ArrayList<TaskItem> fileInit(File file) {
         String content = "";
         try {
             content = Files.readString(file.toPath());
@@ -68,7 +94,7 @@ public class Task {
                 i++;
             }
         }
-    return new ArrayList<>();
+    return tasks;
 
     }
     static String valueAfterColon(String line) {
@@ -83,5 +109,30 @@ public class Task {
         }
 
         return value;
+    }
+    // save tasks in json file
+    public static void saveTask(ArrayList<TaskItem> tasks, File file) {
+        String taskJson = "[\n";
+        for (int i = 0; i < tasks.size(); i++) {
+            TaskItem task = tasks.get(i);
+
+            taskJson = taskJson + "  {\n"
+                    + "    \"id\": " + task.id + ",\n"
+                    + "    \"name\": \"" + task.name + "\",\n"
+                    + "    \"status\": \"" + task.status + "\"\n"
+                    + "  }";
+
+            if (i < tasks.size() - 1) {
+                taskJson = taskJson + ",";
+            }
+
+            taskJson = taskJson + "\n";
+        }
+
+        taskJson = taskJson + "]";
+        try {
+            Files.writeString(file.toPath(), taskJson);
+        } catch (IOException e) {}
+
     }
 }
